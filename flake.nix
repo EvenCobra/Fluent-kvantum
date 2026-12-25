@@ -16,29 +16,46 @@
 
       mkTheme =
         pkgs:
-        { pname, themes }:
-        pkgs.stdenvNoCC.mkDerivation {
-          inherit pname;
-          version = if self ? shortRev then self.shortRev else self.dirtyShortRev or "unstable";
-          src = self;
+        pkgs.lib.makeOverridable (
+          {
+            pname,
+            themes,
+            tweaks ? [ ],
+          }:
+          let
+            checkTweaks = pkgs.lib.checkListOfEnum "${pname}: tweaks" [ "solid" ] tweaks;
+            hasSolid = builtins.elem "solid" tweaks;
+          in
+          checkTweaks (
+            pkgs.stdenvNoCC.mkDerivation {
+              inherit pname;
+              version = if self ? shortRev then self.shortRev else self.dirtyShortRev or "unstable";
+              src = self;
 
-          installPhase = ''
-            runHook preInstall
-            ${pkgs.lib.concatMapStringsSep "\n" (theme: ''
-              install -d $out/share/Kvantum/${theme}
-              cp -r ${theme}/. $out/share/Kvantum/${theme}/
-              rm -f $out/share/Kvantum/${theme}/.directory
-            '') themes}
-            runHook postInstall
-          '';
+              nativeBuildInputs = pkgs.lib.optional hasSolid pkgs.python3;
 
-          meta = {
-            description = "Fluent theme for Kvantum";
-            homepage = "https://github.com/Luwx/Fluent-kvantum";
-            license = pkgs.lib.licenses.gpl3Plus;
-            platforms = pkgs.lib.platforms.all;
-          };
-        };
+              installPhase = ''
+                runHook preInstall
+                ${pkgs.lib.concatMapStringsSep "\n" (theme: ''
+                  install -d $out/share/Kvantum/${theme}
+                  cp -r ${theme}/. $out/share/Kvantum/${theme}/
+                  rm -f $out/share/Kvantum/${theme}/.directory
+                '') themes}
+                ${pkgs.lib.optionalString hasSolid ''
+                  python3 ${./scripts/apply-tweaks.py} --tweak solid $out/share/Kvantum
+                ''}
+                runHook postInstall
+              '';
+
+              meta = {
+                description = "Fluent theme for Kvantum";
+                homepage = "https://github.com/Luwx/Fluent-kvantum";
+                license = pkgs.lib.licenses.gpl3Plus;
+                platforms = pkgs.lib.platforms.all;
+              };
+            }
+          )
+        );
 
     in
     {
