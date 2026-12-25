@@ -40,6 +40,11 @@
                   install -d $out/share/Kvantum/${theme}
                   cp -r ${theme}/. $out/share/Kvantum/${theme}/
                   rm -f $out/share/Kvantum/${theme}/.directory
+                  install -d $out/share/color-schemes
+                  for scheme in ${theme}/*.colors; do
+                    [ -e "$scheme" ] || continue
+                    install -m644 "$scheme" $out/share/color-schemes/
+                  done
                 '') themes}
                 ${pkgs.lib.optionalString hasSolid ''
                   python3 ${./scripts/apply-tweaks.py} --tweak solid $out/share/Kvantum
