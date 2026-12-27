@@ -1,0 +1,2 @@
+- Fix solid color scheme bugs
+- Improve the solid color scheme look by accounting for the transparency removal with slight changes to the colors
